@@ -7,4 +7,4 @@ An interactive Tic-Tac-Toe simulation built entirely from combinational logic ci
 - **Student:** Yousif Yaarub Shawkat
 - **Supervisor:** Dr. Ali Mohammed Jassim Al-Bayaty
 
-**Live demo:** _coming soon_
+**Live demo:** https://yaaruby004-sudo.github.io/tic-tac-toe-digital-logic/
