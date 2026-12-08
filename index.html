@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe | Yousif Yaarub Shawkat</title>
+<meta name="claude:search" content="Interactive Tic-Tac-Toe (XO) game implemented as a purely combinational logic circuit for a Digital Systems Design course. Players fill a 3x3 board where each cell is a 2-bit input, and LEDs show X wins, O wins, draw and invalid outputs. A live gate diagram shows AND/OR/NOT signals lighting up, similar to a Logisim simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+/* Theme: logic-analyser bench — graphite with emerald signal colour */
+:root {
+    --bg: #0e1214;
+    --panel: #161c1f;
+    --panel2: #1c2428;
+    --text: #e9efec;
+    --muted: #8da098;
+    --border: #2a3539;
+    --accent: #10b981;
+    --x: #60a5fa;
+    --o: #f59e0b;
+    --bad: #f43f5e;
+    --sig: #34d399;
+}
+body.light {
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --panel2: #f0ede5;
+    --text: #1b2421;
+    --muted: #5d6b65;
+    --border: #dcd7cb;
+    --accent: #047857;
+    --x: #1d4ed8;
+    --o: #b45309;
+    --bad: #be123c;
+    --sig: #059669;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Outfit", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background .3s, color .3s;
+}
+.mono { font-family: "JetBrains Mono", monospace; }
+button { font: inherit; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; transition: .2s; }
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+/* Header */
+header {
+    border-top: 4px solid var(--accent);
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+.hwrap { max-width: 1320px; margin: auto; padding: 18px 24px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.uni { display: flex; align-items: center; gap: 16px; flex: 1 1 340px; }
+.uni img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 12px; padding: 4px; flex: none; }
+.uni h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+.uni p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1 1 480px; }
+.meta div { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+.meta small { display: block; color: var(--muted); font-size: 12px; }
+.meta b { font-size: 15px; }
+.meta .stu b { color: var(--accent); }
+
+/* Title strip */
+.titlebar { max-width: 1320px; margin: auto; padding: 26px 24px 8px; display: flex; justify-content: space-between; align-items: end; gap: 14px; flex-wrap: wrap; }
+.titlebar h2 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1; }
+.titlebar h2 span { color: var(--x); }
+.titlebar h2 em { color: var(--o); font-style: normal; }
+.titlebar p { margin: 6px 0 0; color: var(--muted); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.controls button { padding: 10px 16px; min-height: 44px; }
+.controls .primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+/* Main layout */
+.container { max-width: 1320px; margin: auto; padding: 14px 24px 24px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+.card h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; }
+.sub { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="uni">
+      <img src="assets/logo.jpg" alt="Al-Naji University Logo" onerror="this.style.display='none'">
+      <div>
+        <h1>AL-NAJI UNIVERSITY</h1>
+        <p>College of Engineering · Cybersecurity Engineering Department</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><small>Course</small><b>Digital Systems Design</b></div>
+      <div><small>Code · Term</small><b class="mono" style="font-size:13px">CECSE2103 — Semester Three — 2026</b></div>
+      <div class="stu"><small>Student</small><b>Yousif Yaarub Shawkat</b></div>
+      <div><small>Supervised by</small><b>Dr. Ali Mohammed Jassim Al-Bayaty</b></div>
+    </div>
+  </div>
+</header>
+
+<div class="titlebar">
+  <div>
+    <h2><span>TIC</span> · <em>TAC</em> · TOE</h2>
+    <p>Combinational Logic Circuit Implementation — basic gates only, no memory</p>
+  </div>
+  <div class="controls">
+    <button class="primary" id="resetBtn">Reset Game</button>
+    <button id="themeBtn">Light / Dark Mode</button>
+  </div>
+</div>
+
+<style>
+/* Board card */
+.play { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 20px; align-items: start; }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; aspect-ratio: 1; margin: 14px auto 6px; width: 100%; }
+.cell { position: relative; padding: 0; min-height: 44px; font-size: clamp(38px, 7vw, 60px); font-weight: 700; background: var(--panel2); border-radius: 14px; }
+.cell.x { color: var(--x); }
+.cell.o { color: var(--o); }
+.cell.i { color: var(--bad); }
+.cell.win { border-color: var(--sig); box-shadow: inset 0 0 0 2px var(--sig), 0 0 18px color-mix(in srgb, var(--sig) 35%, transparent); }
+.cell .n, .cell .b { position: absolute; font: 500 11px "JetBrains Mono", monospace; color: var(--muted); }
+.cell .n { top: 5px; left: 8px; }
+.cell .b { bottom: 5px; right: 8px; }
+
+.picker { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
+.hand { font-size: 54px; font-weight: 700; line-height: 1; margin: 8px 0 4px; }
+.hand.x { color: var(--x); } .hand.o { color: var(--o); } .hand.e { color: var(--muted); } .hand.i { color: var(--bad); }
+.binary { font: 700 22px "JetBrains Mono", monospace; color: var(--accent); margin-bottom: 10px; }
+#choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.choice { padding: 10px 4px; min-height: 44px; font-size: 14px; background: var(--panel); }
+.choice.active { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.auto { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 12.5px; color: var(--muted); margin-top: 10px; text-align: left; }
+.auto input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+
+/* Result card */
+.status { font-size: clamp(26px, 3.4vw, 38px); font-weight: 700; margin: 6px 0 14px; min-height: 42px; }
+.outs { display: grid; gap: 8px; }
+.out { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.led { width: 22px; height: 22px; border-radius: 50%; background: #3b4549; border: 2px solid #56636a; transition: .2s; margin: auto; }
+.led.on { background: var(--led-color); border-color: var(--led-color); box-shadow: 0 0 16px var(--led-color); }
+.out b { font-family: "JetBrains Mono", monospace; }
+.out .output-label { color: var(--muted); font-size: 13px; display: block; }
+.out p { margin: 0; font: 700 20px "JetBrains Mono", monospace; }
+.signals { margin-top: 14px; border-radius: 12px; padding: 12px 14px; background: var(--bg); border: 1px dashed var(--border); font: 12.5px/1.95 "JetBrains Mono", monospace; color: var(--sig); overflow-wrap: anywhere; }
+.signals strong { color: var(--text); letter-spacing: 1px; }
+
+@media (max-width: 980px) { .container { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .hwrap, .titlebar, .container { padding-left: 12px; padding-right: 12px; }
+  .uni img { width: 56px; height: 56px; }
+  .uni h1 { font-size: 19px; }
+  .meta { grid-template-columns: minmax(0, 1fr); }
+  .play { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 14px; }
+}
+</style>
+
+<main class="container">
+
+  <section class="card">
+    <h3>GAME BOARD</h3>
+    <div class="sub">Inputs X0–X8, O0–O8 · each cell is a 2-bit code (Xi, Oi)</div>
+    <div class="play">
+      <div class="board" id="board"></div>
+      <div class="picker">
+        <div class="sub">Value written on tap</div>
+        <div class="hand x" id="hand">X</div>
+        <div class="binary" id="binary">10</div>
+        <div id="choices">
+          <button class="choice" data-v="1">X · 10</button>
+          <button class="choice" data-v="2">O · 01</button>
+          <button class="choice" data-v="0">Empty · 00</button>
+          <button class="choice" data-v="3">Invalid · 11</button>
+        </div>
+        <label class="auto"><input type="checkbox" id="auto" checked> Alternate X / O after each move</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>GAME RESULT</h3>
+    <div id="resultText" class="status" aria-live="polite">IN PROGRESS</div>
+    <div class="outs">
+      <div class="out"><div id="led1" class="led" style="--led-color:#22c55e"></div><div><b>Y1</b><span class="output-label">X Wins</span></div><p id="out1">0</p></div>
+      <div class="out"><div id="led2" class="led" style="--led-color:#22c55e"></div><div><b>Y2</b><span class="output-label">O Wins</span></div><p id="out2">0</p></div>
+      <div class="out"><div id="led3" class="led" style="--led-color:#eab308"></div><div><b>Y3</b><span class="output-label">Draw</span></div><p id="out3">0</p></div>
+      <div class="out"><div id="led4" class="led" style="--led-color:#f43f5e"></div><div><b>Y4</b><span class="output-label">Invalid</span></div><p id="out4">0</p></div>
+    </div>
+    <div class="signals">
+      <strong>DIGITAL LOGIC SIGNALS</strong><br>
+      X0…X8 &nbsp;= <span id="inX">000000000</span><br>
+      O0…O8 &nbsp;= <span id="inO">000000000</span><br>
+      XWIN OWIN FULL = <span id="internal">0 0 0</span><br>
+      Y1 Y2 Y3 Y4 &nbsp;= <span id="outputs">0 0 0 0</span>
+    </div>
+  </section>
+
+</main>
+
+<style>
+.circuit { max-width: 1320px; margin: 0 auto; padding: 0 24px 24px; }
+.circuit .card { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; }
+.circuit h3 { grid-column: 1 / -1; }
+.circuit .lead { grid-column: 1 / -1; margin: -2px 0 0; }
+.tabs { display: flex; flex-direction: column; gap: 6px; }
+.tab { padding: 11px 12px; min-height: 44px; text-align: left; font-size: 14px; background: var(--panel2); }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.sch { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
+.sch svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.cap { color: var(--muted); font-size: 13.5px; margin: 10px 2px 0; }
+
+svg text { fill: var(--text); font: 11px "JetBrains Mono", monospace; }
+svg text.s { fill: var(--muted); font-size: 9.5px; }
+svg .w { fill: none; stroke: var(--border); stroke-width: 2; transition: stroke .15s; }
+svg .w.on { stroke: var(--sig); stroke-width: 2.6; }
+svg .d { fill: var(--border); }
+svg .d.on { fill: var(--sig); }
+svg .g { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; transition: fill .15s; }
+svg .g.on { fill: color-mix(in srgb, var(--sig) 28%, var(--panel)); }
+svg .p { fill: var(--bg); stroke: var(--text); stroke-width: 1.3; }
+svg .lamp { fill: #3b4549; stroke: #56636a; stroke-width: 2; }
+svg .lamp.on { fill: var(--sig); stroke: var(--sig); }
+
+.eqs { max-width: 1320px; margin: 0 auto; padding: 0 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.eqs code { display: block; font: 13px/1.95 "JetBrains Mono", monospace; overflow-wrap: anywhere; margin-top: 8px; }
+.enc { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 10px; }
+.enc td, .enc th { border-bottom: 1px solid var(--border); padding: 7px 4px; text-align: left; }
+.enc td:first-child { font-family: "JetBrains Mono", monospace; color: var(--accent); }
+.lines { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; line-height: 2; }
+.lines span { font-family: "JetBrains Mono", monospace; color: var(--accent); }
+
+footer { text-align: center; color: var(--muted); padding: 16px; font-size: 12.5px; border-top: 1px solid var(--border); }
+
+@media (max-width: 980px) {
+  .circuit .card { grid-template-columns: minmax(0, 1fr); }
+  .tabs { flex-direction: row; flex-wrap: wrap; }
+  .eqs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .circuit, .eqs { padding-left: 12px; padding-right: 12px; } }
+</style>
+
+<section class="circuit">
+  <div class="card">
+    <h3>LOGIC CIRCUIT DIAGRAM</h3>
+    <p class="sub lead">Eighteen inputs, four outputs — AND, OR, NOT and NOR gates only. Wires light up as the board changes.</p>
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-t="winx" aria-selected="true">X Win Detector</button>
+      <button class="tab" role="tab" data-t="wino" aria-selected="false">O Win Detector</button>
+      <button class="tab" role="tab" data-t="full" aria-selected="false">Board Full</button>
+      <button class="tab" role="tab" data-t="inv" aria-selected="false">Invalid (Y4)</button>
+      <button class="tab" role="tab" data-t="out" aria-selected="false">Outputs Y1–Y3</button>
+    </div>
+    <div>
+      <div class="sch"><svg id="sch" role="img" aria-label="Live logic circuit diagram"></svg></div>
+      <p class="cap" id="cap"></p>
+    </div>
+  </div>
+</section>
+
+<section class="eqs">
+  <div class="card">
+    <h3>CELL ENCODING</h3>
+    <table class="enc">
+      <tr><th>Xi Oi</th><th>Meaning</th></tr>
+      <tr><td>0 0</td><td>Empty</td></tr>
+      <tr><td>1 0</td><td>X</td></tr>
+      <tr><td>0 1</td><td>O</td></tr>
+      <tr><td>1 1</td><td>Invalid</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>WINNING LINES</h3>
+    <ul class="lines">
+      <li>Rows: <span>0·1·2 &nbsp;3·4·5 &nbsp;6·7·8</span></li>
+      <li>Columns: <span>0·3·6 &nbsp;1·4·7 &nbsp;2·5·8</span></li>
+      <li>Diagonals: <span>0·4·8 &nbsp;2·4·6</span></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Designed by Yousif Yaarub Shawkat | Al-Naji University | Academic Project 2026
+</footer>
+
+<script>
+{
+/* Winning lines */
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const LN = ['R1','R2','R3','C1','C2','C3','D1','D2'];
+
+/* Cell values: 0 empty (00), 1 X (10), 2 O (01), 3 invalid (11) */
+let cells = Array(9).fill(0);
+let pick = 1;
+let tab = 'winx';
+const $ = id => document.getElementById(id);
+const SYM = ['', 'X', 'O', '✕'];
+const CODE = ['00', '10', '01', '11'];
+
+/* ---------- Combinational logic ---------- */
+function logic() {
+    const s = {};
+    for (let i = 0; i < 9; i++) {
+        s['X' + i] = cells[i] === 1 || cells[i] === 3 ? 1 : 0;
+        s['O' + i] = cells[i] === 2 || cells[i] === 3 ? 1 : 0;
+        s['E' + i] = s['X' + i] | s['O' + i];          // OR
+        s['B' + i] = s['X' + i] & s['O' + i];          // AND
+    }
+    LINES.forEach((l, k) => {
+        s['LX' + k] = s['X' + l[0]] & s['X' + l[1]] & s['X' + l[2]];
+        s['LO' + k] = s['O' + l[0]] & s['O' + l[1]] & s['O' + l[2]];
+    });
+    s.XWIN = LINES.some((_, k) => s['LX' + k]) ? 1 : 0;
+    s.OWIN = LINES.some((_, k) => s['LO' + k]) ? 1 : 0;
+    s.FULL = [...Array(9).keys()].every(i => s['E' + i]) ? 1 : 0;
+    s.BAD = [...Array(9).keys()].some(i => s['B' + i]) ? 1 : 0;
+    s.BOTH = s.XWIN & s.OWIN;
+    s.Y4 = s.BAD | s.BOTH;
+    s.NY4 = s.Y4 ? 0 : 1;
+    s.NOWIN = (s.XWIN | s.OWIN) ? 0 : 1;
+    s.Y1 = s.XWIN & s.NY4;
+    s.Y2 = s.OWIN & s.NY4;
+    s.Y3 = s.FULL & s.NOWIN & s.NY4;
+    return s;
+}
+
+/* ---------- SVG drawing helpers ---------- */
+let W = [], D = [], G = [], T = [];
+const wire = (sig, pts) => W.push(`<polyline class="w" data-s="${sig}" points="${pts.map(p => p.join(',')).join(' ')}"/>`);
+const dot = (sig, x, y) => D.push(`<circle class="d" data-s="${sig}" cx="${x}" cy="${y}" r="3.2"/>`);
+const txt = (x, y, t, c = '', a = 'middle') => T.push(`<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`);
+const pin = (x, y) => G.push(`<circle class="p" cx="${x}" cy="${y}" r="4"/>`);
+function andG(sig, x, y, w, h, label) {
+    G.push(`<path class="g" data-s="${sig}" d="M${x},${y}H${x + w / 2}A${w / 2},${h / 2} 0 0 1 ${x + w / 2},${y + h}H${x}Z"/>`);
+    if (label) txt(x + w * 0.42, y + h / 2 + 4, label, 's');
+    return [x + w, y + h / 2];
+}
+function orG(sig, x, y, w, h, bubble, label) {
+    G.push(`<path class="g" data-s="${sig}" d="M${x},${y}Q${x + w * 0.3},${y + h / 2} ${x},${y + h}Q${x + w * 0.7},${y + h} ${x + w},${y + h / 2}Q${x + w * 0.7},${y} ${x},${y}Z"/>`);
+    if (bubble) G.push(`<circle class="g" data-s="${sig}" cx="${x + w + 4}" cy="${y + h / 2}" r="4"/>`);
+    if (label) txt(x + w * 0.45, y + h / 2 + 4, label, 's');
+    return [x + w + (bubble ? 8 : 0), y + h / 2];
+}
+const orIn = (x, y, w, h, py) => { const t = (py - y) / h; return x + 0.6 * w * t * (1 - t); };
+function notG(sig, x, y, w, h) {
+    G.push(`<path class="g" data-s="${sig}" d="M${x},${y}L${x + w},${y + h / 2}L${x},${y + h}Z"/><circle class="g" data-s="${sig}" cx="${x + w + 4}" cy="${y + h / 2}" r="4"/>`);
+    return [x + w + 8, y + h / 2];
+}
+function lamp(sig, x, y, label) {
+    G.push(`<circle class="lamp" data-s="${sig}" cx="${x}" cy="${y}" r="14"/>`);
+    txt(x, y + 30, label);
+}
+/* Route many gate outputs into one tall gate without crossings */
+function converge(prefix, outs, pins, base, step) {
+    const m = (outs.length - 1) / 2;
+    outs.forEach(([ox, oy], k) => {
+        const r = k < m ? Math.floor(m - k) : Math.ceil(k - m);
+        const bx = base + r * step;
+        wire(prefix + k, [[ox, oy], [bx, oy], [bx, pins[k][1]], pins[k]]);
+    });
+}
+
+/* X / O win detector: 8 x AND3 -> OR8 */
+function buildWin(P) {
+    const top = 46, gs = 48, gx = 250, gw = 48, gh = 36, bx = i => 40 + i * 20, bot = top + 8 * gs - 8;
+    for (let i = 0; i < 9; i++) { txt(bx(i), 22, P + i); wire(P + i, [[bx(i), 32], [bx(i), bot]]); pin(bx(i), 32); }
+    const outs = [];
+    LINES.forEach((l, k) => {
+        const y = top + k * gs;
+        l.forEach((c, j) => { const py = y + 9 + j * 9; wire(P + c, [[bx(c), py], [gx, py]]); dot(P + c, bx(c), py); });
+        outs.push(andG('L' + P + k, gx, y, gw, gh, LN[k]));
+    });
+    const cy = top + 3.5 * gs + gh / 2, oh = 122, oy = cy - oh / 2, ox = 430, ow = 60, pins = [];
+    for (let k = 0; k < 8; k++) { const py = oy + 12 + k * 14; pins.push([orIn(ox, oy, ow, oh, py), py]); }
+    converge('L' + P, outs, pins, 328, 20);
+    const o = orG(P + 'WIN', ox, oy, ow, oh, 0, 'OR8');
+    wire(P + 'WIN', [o, [525, cy]]);
+    lamp(P + 'WIN', 545, cy, P + 'WIN');
+    return [600, top + 8 * gs + 14];
+}
+
+/* 9 x two-input gates (one per cell) -> one 9-input gate */
+function buildNine(cellSig, cellGate, outSig, bigGate, label) {
+    const outs = [];
+    for (let i = 0; i < 9; i++) {
+        const y = 30 + i * 44;
+        [['X', 9], ['O', 21]].forEach(([p, o]) => {
+            const py = y + o;
+            txt(80, py + 4, p + i, '', 'end'); pin(88, py);
+            wire(p + i, [[88, py], [cellGate === 'or' ? orIn(150, y, 44, 30, py) : 150, py]]);
+        });
+        outs.push(cellGate === 'or' ? orG(cellSig + i, 150, y, 44, 30, 0, '') : andG(cellSig + i, 150, y, 44, 30, ''));
+    }
+    const cy = 221, h = 136, y0 = cy - 68, x0 = 330, w0 = 56, pins = [];
+    for (let k = 0; k < 9; k++) { const py = y0 + 12 + k * 14; pins.push([bigGate === 'or' ? orIn(x0, y0, w0, h, py) : x0, py]); }
+    converge(cellSig, outs, pins, 230, 14);
+    const out = bigGate === 'or' ? orG(outSig, x0, y0, w0, h, 0, 'OR9') : andG(outSig, x0, y0, w0, h, 'AND9');
+    txt(410, cy - 7, outSig, 's');
+    return out;
+}
+
+function buildFull() {
+    const o = buildNine('E', 'or', 'FULL', 'and');
+    wire('FULL', [o, [500, 221]]);
+    lamp('FULL', 520, 221, 'FULL');
+    return [600, 440];
+}
+
+function buildInvalid() {
+    const o = buildNine('B', 'and', 'BAD', 'or');
+    wire('BAD', [o, [orIn(470, 212, 50, 36, 221), 221]]);
+    [['XWIN', 440], ['OWIN', 470]].forEach(([sg, y]) => { txt(80, y + 4, sg, '', 'end'); pin(88, y); wire(sg, [[88, y], [300, y]]); });
+    const b = andG('BOTH', 300, 425, 46, 60, 'AND');
+    txt(395, 448, 'BOTH', 's');
+    wire('BOTH', [b, [440, b[1]], [440, 239], [orIn(470, 212, 50, 36, 239), 239]]);
+    const y4 = orG('Y4', 470, 212, 50, 36, 0, 'OR');
+    wire('Y4', [y4, [560, 230]]);
+    lamp('Y4', 578, 230, 'Y4');
+    return [630, 500];
+}
+
+function buildOut() {
+    [['XWIN', 50], ['OWIN', 120], ['Y4', 200], ['FULL', 300]].forEach(([sg, y]) => { txt(52, y + 4, sg, '', 'end'); pin(60, y); });
+    wire('XWIN', [[60, 50], [300, 50]]); dot('XWIN', 100, 50);
+    wire('XWIN', [[100, 50], [100, 260], [orIn(150, 250, 44, 40, 260), 260]]);
+    wire('OWIN', [[60, 120], [300, 120]]); dot('OWIN', 120, 120);
+    wire('OWIN', [[120, 120], [120, 280], [orIn(150, 250, 44, 40, 280), 280]]);
+    wire('Y4', [[60, 200], [160, 200]]);
+    const n = notG('NY4', 160, 188, 34, 24);
+    txt(222, 192, "Y4'", 's');
+    wire('NY4', [n, [240, 200]]);
+    wire('NY4', [[240, 70], [240, 330]]); dot('NY4', 240, 200);
+    wire('NY4', [[240, 70], [300, 70]]); dot('NY4', 240, 140);
+    wire('NY4', [[240, 140], [300, 140]]);
+    wire('NY4', [[240, 330], [300, 330]]);
+    const nw = orG('NOWIN', 150, 250, 44, 40, 1, 'NOR');
+    wire('NOWIN', [nw, [300, 270]]);
+    wire('FULL', [[60, 300], [300, 300]]);
+    const y1 = andG('Y1', 300, 40, 46, 40, 'AND');
+    const y2 = andG('Y2', 300, 110, 46, 40, 'AND');
+    const y3 = andG('Y3', 300, 255, 50, 90, 'AND3');
+    wire('Y1', [y1, [436, 60]]); lamp('Y1', 450, 60, 'Y1 X WINS');
+    wire('Y2', [y2, [436, 130]]); lamp('Y2', 450, 130, 'Y2 O WINS');
+    wire('Y3', [y3, [436, 300]]); lamp('Y3', 450, 300, 'Y3 DRAW');
+    return [540, 360];
+}
+
+const CAP = {
+    winx: 'Each AND3 gate watches one winning line of X bits; an OR8 gate combines the eight lines into XWIN.',
+    wino: 'Same structure as the X detector, applied to bits O0…O8, producing OWIN.',
+    full: 'An OR gate per cell tells whether it is occupied (Xi + Oi); AND9 gives FULL when all nine are occupied.',
+    inv: 'Y4 is 1 if any cell is coded 11 (AND per cell, then OR9), or if X and O both have a winning line at the same time.',
+    out: 'Final outputs: a win counts only when the board is valid, and a draw needs a full board with no winner.'
+};
+
+function draw() {
+    W = []; D = []; G = []; T = [];
+    const size = tab === 'winx' ? buildWin('X') : tab === 'wino' ? buildWin('O') : tab === 'full' ? buildFull() : tab === 'inv' ? buildInvalid() : buildOut();
+    const svg = $('sch');
+    svg.setAttribute('viewBox', `0 0 ${size[0]} ${size[1]}`);
+    svg.innerHTML = W.join('') + D.join('') + G.join('') + T.join('');
+    $('cap').textContent = CAP[tab];
+    update();
+}
+
+/* ---------- UI update ---------- */
+function update() {
+    const s = logic();
+
+    document.querySelectorAll('#sch [data-s]').forEach(el => el.classList.toggle('on', !!s[el.dataset.s]));
+
+    const win = new Set();
+    LINES.forEach((l, k) => { if (s['LX' + k] || s['LO' + k]) l.forEach(c => win.add(c)); });
+    $('board').innerHTML = cells.map((v, i) =>
+        `<button class="cell ${['', 'x', 'o', 'i'][v]} ${win.has(i) ? 'win' : ''}" data-i="${i}" aria-label="Cell ${i}: ${['empty', 'X', 'O', 'invalid'][v]}">` +
+        `<span class="n">${i}</span>${SYM[v]}<span class="b">${CODE[v]}</span></button>`).join('');
+
+    const hand = $('hand');
+    hand.textContent = ['·', 'X', 'O', '✕'][pick];
+    hand.className = 'hand ' + ['e', 'x', 'o', 'i'][pick];
+    $('binary').textContent = CODE[pick];
+    document.querySelectorAll('.choice').forEach(b => {
+        const on = +b.dataset.v === pick;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+    });
+
+    const Y = [s.Y1, s.Y2, s.Y3, s.Y4];
+    Y.forEach((v, i) => { $('led' + (i + 1)).classList.toggle('on', v === 1); $('out' + (i + 1)).textContent = v; });
+
+    const r = $('resultText');
+    if (s.Y4) { r.textContent = 'INVALID INPUT'; r.style.color = '#ef4444'; }
+    else if (s.Y1) { r.textContent = 'X WINS'; r.style.color = '#22c55e'; }
+    else if (s.Y2) { r.textContent = 'O WINS'; r.style.color = '#22c55e'; }
+    else if (s.Y3) { r.textContent = 'DRAW'; r.style.color = '#eab308'; }
+    else { r.textContent = 'IN PROGRESS'; r.style.color = 'var(--muted)'; }
+
+    $('inX').textContent = cells.map((_, i) => s['X' + i]).join('');
+    $('inO').textContent = cells.map((_, i) => s['O' + i]).join('');
+    $('internal').textContent = `${s.XWIN} ${s.OWIN} ${s.FULL}`;
+    $('outputs').textContent = Y.join(' ');
+}
+
+/* ---------- Events ---------- */
+$('board').addEventListener('click', e => {
+    const b = e.target.closest('.cell');
+    if (!b) return;
+    cells[+b.dataset.i] = pick;
+    if ($('auto').checked && (pick === 1 || pick === 2)) pick = pick === 1 ? 2 : 1;
+    update();
+});
+$('choices').addEventListener('click', e => {
+    const b = e.target.closest('.choice');
+    if (!b) return;
+    pick = +b.dataset.v;
+    update();
+});
+$('resetBtn').addEventListener('click', () => { cells.fill(0); pick = 1; update(); });
+$('themeBtn').addEventListener('click', () => document.body.classList.toggle('light'));
+$('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab');
+    if (!b) return;
+    tab = b.dataset.t;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t === b)));
+    draw();
+});
+
+draw();
+}
+</script>
+
+</body>
+</html>
